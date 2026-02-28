@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BLOCK BLAST</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:         #0a0a0f;
+            --surface:    #12121a;
+            --surface2:   #1a1a28;
+            --border:     #1e1e2e;
+            --cell-empty: #0d0d18;
+            --accent:     #00ffcc;
+            --accent2:    #ff3366;
+            --accent3:    #ffcc00;
+            --dim:        #4a4a6a;
+            --text:       #e0e0f0;
+            --glow:       0 0 18px rgba(0,255,204,0.45);
+            --glow2:      0 0 18px rgba(255,51,102,0.45);
+            --grid-gap:   4px;
+            --c1: #00ffcc; --c2: #ff3366; --c3: #ffcc00;
+            --c4: #3a86ff; --c5: #aa44ff; --c6: #ff7700;
+        }
+
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            background-image:
+                radial-gradient(ellipse at 15% 50%, rgba(0,255,204,0.04) 0%, transparent 55%),
+                radial-gradient(ellipse at 85% 20%, rgba(255,51,102,0.04) 0%, transparent 55%);
+            font-family: 'Space Mono', monospace;
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ═══════════════════════════════════════════════
+           AUTH SCREEN
+        ═══════════════════════════════════════════════ */
+        #auth-screen {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            background-image:
+                radial-gradient(ellipse at 15% 50%, rgba(0,255,204,0.05) 0%, transparent 55%),
+                radial-gradient(ellipse at 85% 20%, rgba(255,51,102,0.05) 0%, transparent 55%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 5000;
+        }
+
+        #auth-screen h1 {
+            font-family: 'Orbitron', monospace;
+            font-weight: 900;
+            font-size: clamp(1.8rem, 5vw, 3rem);
+            letter-spacing: 0.25em;
+            color: var(--accent);
+            text-shadow: var(--glow), 0 0 60px rgba(0,255,204,0.15);
+            margin-bottom: 0.2em;
+        }
+        #auth-screen .subtitle {
+            font-size: 0.6rem;
+            letter-spacing: 0.3em;
+            color: var(--dim);
+            text-transform: uppercase;
+            margin-bottom: 2rem;
+        }
+
+        .auth-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            width: min(360px, 90vw);
+            overflow: hidden;
+            box-shadow: 0 0 60px rgba(0,0,0,0.6), 0 0 30px rgba(0,255,204,0.04);
+        }
+
+        /* tabs */
+        .auth-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+        }
+        .auth-tab {
+            flex: 1;
+            padding: 0.85rem;
+            text-align: center;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            cursor: pointer;
+            color: var(--dim);
+            background: transparent;
+            border: none;
+            transition: color 0.2s, background 0.2s;
+        }
+        .auth-tab.active {
+            color: var(--accent);
+            background: rgba(0,255,204,0.05);
+            border-bottom: 2px solid var(--accent);
+            text-shadow: var(--glow);
+        }
+        .auth-tab:not(.active):hover { color: var(--text); background: rgba(255,255,255,0.02); }
+
+        /* forms */
+        .auth-form {
+            padding: 1.8rem;
+            display: none;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .auth-form.active { display: flex; }
+
+        .field-label {
+            font-size: 0.55rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--dim);
+            margin-bottom: 0.35rem;
+        }
+        .field-wrap { display: flex; flex-direction: column; }
+
+        .auth-input {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85rem;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 0.65rem 0.9rem;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            touch-action: auto;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .auth-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(0,255,204,0.12);
+        }
+        .auth-input::placeholder { color: var(--dim); }
+
+        .auth-btn {
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            font-size: 0.7rem;
+            letter-spacing: 0.15em;
+            background: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            padding: 0.75rem;
+            cursor: pointer;
+            clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+            transition: background 0.2s, box-shadow 0.2s;
+            margin-top: 0.4rem;
+        }
+        .auth-btn:hover { background: rgba(0,255,204,0.1); box-shadow: var(--glow); }
+
+        .auth-error {
+            font-size: 0.62rem;
+            color: var(--accent2);
+            text-shadow: var(--glow2);
+            min-height: 1rem;
+            letter-spacing: 0.05em;
+        }
+
+        /* ═══════════════════════════════════════════════
+           GAME SCREEN
+        ═══════════════════════════════════════════════ */
+        #game-screen { display: none; flex-direction: column; align-items: center; }
+        #game-screen.visible { display: flex; }
+
+        /* top bar: user info + logout */
+        #top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: min(390px, 92vw);
+            margin-bottom: 0.5rem;
+        }
+        #welcome-msg {
+            font-size: 0.6rem;
+            letter-spacing: 0.12em;
+            color: var(--dim);
+        }
+        #welcome-msg span { color: var(--accent); }
+
+        #logout-btn {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.52rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            background: transparent;
+            border: 1px solid var(--accent2);
+            color: var(--accent2);
+            padding: 0.3rem 0.7rem;
+            cursor: pointer;
+            clip-path: polygon(5px 0%, 100% 0%, calc(100% - 5px) 100%, 0% 100%);
+            transition: background 0.2s;
+        }
+        #logout-btn:hover { background: rgba(255,51,102,0.1); }
+
+        /* title */
+        h1.game-title {
+            font-family: 'Orbitron', monospace;
+            font-weight: 900;
+            font-size: clamp(1.4rem, 4vw, 2.2rem);
+            letter-spacing: 0.25em;
+            color: var(--accent);
+            text-shadow: var(--glow), 0 0 50px rgba(0,255,204,0.15);
+            margin: 0 0 0.15em;
+        }
+        .subtitle {
+            font-size: 0.58rem;
+            letter-spacing: 0.3em;
+            color: var(--dim);
+            text-transform: uppercase;
+            margin-bottom: 0.8rem;
+        }
+
+        /* scoreboard */
+        header {
+            display: flex;
+            justify-content: center;
+            gap: 1.2rem;
+            width: min(390px, 92vw);
+            margin-bottom: 0.8rem;
+        }
+        .score-box {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 0.55rem 1rem;
+            text-align: center;
+            clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+        }
+        .score-box.s-current { border-color: rgba(0,255,204,0.3); }
+        .score-box.s-best    { border-color: rgba(255,204,0,0.3); }
+        .score-label { font-size: 0.5rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); margin-bottom: 0.1rem; }
+        .score-value { font-family: 'Orbitron', monospace; font-weight: 700; font-size: 1.2rem; }
+        .s-current .score-value { color: var(--accent); text-shadow: var(--glow); }
+        .s-best    .score-value { color: var(--accent3); text-shadow: 0 0 18px rgba(255,204,0,0.45); }
+
+        /* grid */
+        #game-container {
+            position: relative;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows:    repeat(8, 1fr);
+            gap: var(--grid-gap);
+            width:  min(370px, 92vw);
+            height: min(370px, 92vw);
+            box-shadow: 0 0 40px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.03);
+        }
+        .cell {
+            background: var(--cell-empty);
+            border: 1px solid rgba(255,255,255,0.04);
+            border-radius: 3px;
+            width: 100%; height: 100%;
+            transition: background 0.08s;
+        }
+        .cell.filled { border-color: transparent; }
+        .cell.clearing { animation: popOut 0.32s ease forwards; }
+        @keyframes popOut {
+            0%   { transform: scale(1);    opacity: 1; }
+            50%  { transform: scale(1.25); filter: brightness(2.5); }
+            100% { transform: scale(0);    opacity: 0; }
+        }
+
+        /* shapes panel */
+        #shapes-container {
+            margin-top: 0.9rem;
+            width: min(390px, 92vw);
+            height: 110px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 0 10px;
+        }
+        .shape-preview {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 80px; width: 80px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: grab;
+            transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+        }
+        .shape-preview:hover { border-color: rgba(0,255,204,0.35); transform: scale(1.06); box-shadow: 0 0 14px rgba(0,255,204,0.12); }
+        .shape-preview.used  { opacity: 0.15; cursor: default; }
+        .preview-block { position: absolute; width: 14px; height: 14px; border-radius: 3px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.2); }
+
+        /* draggable */
+        .draggable-shape { position: fixed; cursor: grabbing; z-index: 1000; pointer-events: none; opacity: 0.92; filter: drop-shadow(0 8px 20px rgba(0,0,0,0.7)); }
+        .draggable-block  { position: absolute; border-radius: 4px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.22); }
+
+        /* ghost */
+        .ghost { position: fixed; border-radius: 4px; pointer-events: none; z-index: 900; }
+        .ghost.valid   { border: 1.5px solid rgba(255,255,255,0.35); }
+        .ghost.invalid { background: rgba(255,51,102,0.22) !important; border: 1.5px solid rgba(255,51,102,0.55) !important; box-shadow: inset 0 0 6px rgba(255,51,102,0.3) !important; }
+
+        /* game over */
+        #game-over-modal {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.88);
+            display: none; flex-direction: column;
+            justify-content: center; align-items: center;
+            z-index: 2000; backdrop-filter: blur(6px);
+        }
+        .modal-content {
+            background: var(--surface);
+            border: 1px solid var(--accent2);
+            border-radius: 12px;
+            padding: 2rem 2.5rem;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(255,51,102,0.2), 0 20px 40px rgba(0,0,0,0.6);
+            animation: slideIn 0.35s ease-out;
+            max-width: 88%;
+        }
+        @keyframes slideIn { from { transform: translateY(-40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .modal-content h2 { font-family: 'Orbitron', monospace; font-weight: 900; font-size: 1.4rem; letter-spacing: 0.15em; color: var(--accent2); text-shadow: var(--glow2); margin-bottom: 0.6rem; }
+        .modal-content p  { font-size: 0.9rem; color: var(--text); margin: 0.3rem 0; }
+        .new-record { font-family: 'Orbitron', monospace; color: var(--accent3); font-size: 0.75rem; letter-spacing: 0.1em; text-shadow: 0 0 14px rgba(255,204,0,0.5); display: none; margin-top: 0.3rem; }
+
+        .btn {
+            font-family: 'Orbitron', monospace; font-weight: 700; font-size: 0.7rem;
+            letter-spacing: 0.15em; background: transparent;
+            border: 1px solid var(--accent); color: var(--accent);
+            padding: 0.65rem 1.6rem; cursor: pointer; margin-top: 1.2rem;
+            clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+            transition: background 0.2s, box-shadow 0.2s;
+        }
+        .btn:hover { background: rgba(0,255,204,0.1); box-shadow: var(--glow); }
+
+        /* toast */
+        #toast {
+            position: fixed; top: 18%; left: 50%; transform: translateX(-50%);
+            background: var(--accent3); color: #000;
+            font-family: 'Orbitron', monospace; font-weight: 900;
+            font-size: 0.75rem; letter-spacing: 0.12em;
+            padding: 8px 20px;
+            clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.25s, top 0.25s;
+            z-index: 1500; white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ═══════════════════ AUTH SCREEN ═══════════════════ -->
+<div id="auth-screen">
+    <h1>BLOCK BLAST</h1>
+    <p class="subtitle">drag blocks · clear lines · score big</p>
+
+    <div class="auth-card">
+        <div class="auth-tabs">
+            <button class="auth-tab active" onclick="switchTab('login')">LOGIN</button>
+            <button class="auth-tab" onclick="switchTab('register')">REGISTER</button>
+        </div>
+
+        <!-- LOGIN -->
+        <form class="auth-form active" id="login-form" onsubmit="handleLogin(event)">
+            <div class="field-wrap">
+                <div class="field-label">Username</div>
+                <input class="auth-input" id="login-user" type="text" placeholder="enter username" autocomplete="username" required>
+            </div>
+            <div class="field-wrap">
+                <div class="field-label">Password</div>
+                <input class="auth-input" id="login-pass" type="password" placeholder="enter password" autocomplete="current-password" required>
+            </div>
+            <div class="auth-error" id="login-error"></div>
+            <button class="auth-btn" type="submit">LOGIN →</button>
+        </form>
+
+        <!-- REGISTER -->
+        <form class="auth-form" id="register-form" onsubmit="handleRegister(event)">
+            <div class="field-wrap">
+                <div class="field-label">Username</div>
+                <input class="auth-input" id="reg-user" type="text" placeholder="choose a username" autocomplete="username" required>
+            </div>
+            <div class="field-wrap">
+                <div class="field-label">Password</div>
+                <input class="auth-input" id="reg-pass" type="password" placeholder="choose a password" autocomplete="new-password" required>
+            </div>
+            <div class="field-wrap">
+                <div class="field-label">Confirm Password</div>
+                <input class="auth-input" id="reg-pass2" type="password" placeholder="repeat password" autocomplete="new-password" required>
+            </div>
+            <div class="auth-error" id="reg-error"></div>
+            <button class="auth-btn" type="submit">CREATE ACCOUNT →</button>
+        </form>
+    </div>
+</div>
+
+<!-- ═══════════════════ GAME SCREEN ═══════════════════ -->
+<div id="game-screen">
+    <div id="top-bar">
+        <div id="welcome-msg">PLAYER: <span id="username-display">—</span></div>
+        <button id="logout-btn" onclick="logout()">LOGOUT</button>
+    </div>
+
+    <h1 class="game-title">BLOCK BLAST</h1>
+    <p class="subtitle">drag blocks · clear lines · score big</p>
+
+    <header>
+        <div class="score-box s-best">
+            <div class="score-label">Best</div>
+            <div class="score-value" id="best-score">0</div>
+        </div>
+        <div class="score-box s-current">
+            <div class="score-label">Score</div>
+            <div class="score-value" id="current-score">0</div>
+        </div>
+    </header>
+
+    <div id="game-container"></div>
+    <div id="shapes-container"></div>
+</div>
+
+<!-- Game Over -->
+<div id="game-over-modal">
+    <div class="modal-content">
+        <h2>GAME OVER</h2>
+        <p>Final Score: <strong id="final-score">0</strong></p>
+        <p class="new-record" id="new-record-msg">🏆 NEW BEST!</p>
+        <button class="btn" onclick="game && game.restartGame()">PLAY AGAIN</button>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   AUTH HELPERS  (localStorage-based, per-account scores)
+═══════════════════════════════════════════════════════ */
+
+const ACCOUNTS_KEY = 'bb_accounts';   // { username: { password, bestScore } }
+const SESSION_KEY  = 'bb_session';    // currently logged-in username
+
+function getAccounts() {
+    return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}');
+}
+function saveAccounts(acc) {
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(acc));
+}
+function getSession() {
+    return localStorage.getItem(SESSION_KEY) || null;
+}
+function setSession(username) {
+    localStorage.setItem(SESSION_KEY, username);
+}
+function clearSession() {
+    localStorage.removeItem(SESSION_KEY);
+}
+
+function switchTab(tab) {
+    document.querySelectorAll('.auth-tab').forEach((t, i) => {
+        const names = ['login', 'register'];
+        t.classList.toggle('active', names[i] === tab);
+    });
+    document.getElementById('login-form').classList.toggle('active',    tab === 'login');
+    document.getElementById('register-form').classList.toggle('active', tab === 'register');
+    document.getElementById('login-error').textContent = '';
+    document.getElementById('reg-error').textContent   = '';
+}
+
+function handleLogin(e) {
+    e.preventDefault();
+    const username = document.getElementById('login-user').value.trim();
+    const password = document.getElementById('login-pass').value;
+    const errEl    = document.getElementById('login-error');
+    const accounts = getAccounts();
+
+    if (!accounts[username]) { errEl.textContent = 'Account not found.'; return; }
+    if (accounts[username].password !== password) { errEl.textContent = 'Wrong password.'; return; }
+
+    setSession(username);
+    startGame(username, accounts[username].bestScore);
+}
+
+function handleRegister(e) {
+    e.preventDefault();
+    const username = document.getElementById('reg-user').value.trim();
+    const password = document.getElementById('reg-pass').value;
+    const pass2    = document.getElementById('reg-pass2').value;
+    const errEl    = document.getElementById('reg-error');
+
+    if (username.length < 2)          { errEl.textContent = 'Username must be at least 2 characters.'; return; }
+    if (password.length < 4)          { errEl.textContent = 'Password must be at least 4 characters.'; return; }
+    if (password !== pass2)           { errEl.textContent = 'Passwords do not match.'; return; }
+
+    const accounts = getAccounts();
+    if (accounts[username])           { errEl.textContent = 'Username already taken.'; return; }
+
+    accounts[username] = { password, bestScore: 0 };
+    saveAccounts(accounts);
+    setSession(username);
+    startGame(username, 0);
+}
+
+function logout() {
+    clearSession();
+    if (game) { game.destroy(); game = null; }
+    document.getElementById('game-screen').classList.remove('visible');
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('game-over-modal').style.display = 'none';
+    // clear form fields
+    ['login-user','login-pass','reg-user','reg-pass','reg-pass2'].forEach(id => {
+        document.getElementById(id).value = '';
+    });
+    switchTab('login');
+}
+
+function startGame(username, bestScore) {
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('game-screen').classList.add('visible');
+    document.getElementById('username-display').textContent = username;
+    if (game) game.destroy();
+    game = new BlockBlast(username, bestScore);
+}
+
+// ── Auto-login if session exists ──────────────────────────────────────────────
+let game = null;
+window.addEventListener('DOMContentLoaded', () => {
+    const user = getSession();
+    if (user) {
+        const accounts = getAccounts();
+        if (accounts[user]) {
+            startGame(user, accounts[user].bestScore);
+            return;
+        }
+        clearSession();
+    }
+});
+
+
+/* ═══════════════════════════════════════════════════════
+   GAME CLASS
+═══════════════════════════════════════════════════════ */
+class BlockBlast {
+    constructor(username, bestScore) {
+        this.username  = username;
+        this.gridSize  = 8;
+        this.grid      = [];
+        this.score     = 0;
+        this.bestScore = bestScore || 0;
+        this.gridGap   = 4;
+        this.shapes    = [];
+        this.draggedShape = null;
+
+        this.gridEl    = document.getElementById('game-container');
+        this.shapesEl  = document.getElementById('shapes-container');
+        this.scoreEl   = document.getElementById('current-score');
+        this.bestEl    = document.getElementById('best-score');
+        this.modalEl   = document.getElementById('game-over-modal');
+        this.finalEl   = document.getElementById('final-score');
+        this.recordMsg = document.getElementById('new-record-msg');
+        this.toastEl   = document.getElementById('toast');
+
+        this.shapeDefs = [
+            { m: [[1]],                             c: 'var(--c1)' },
+            { m: [[1,1]],                           c: 'var(--c3)' },
+            { m: [[1],[1]],                         c: 'var(--c3)' },
+            { m: [[1,1,1]],                         c: 'var(--c4)' },
+            { m: [[1],[1],[1]],                     c: 'var(--c4)' },
+            { m: [[1,1,1,1]],                       c: 'var(--c1)' },
+            { m: [[1],[1],[1],[1]],                 c: 'var(--c1)' },
+            { m: [[1,1],[1,1]],                     c: 'var(--c2)' },
+            { m: [[1,0],[1,1]],                     c: 'var(--c5)' },
+            { m: [[0,1],[1,1]],                     c: 'var(--c5)' },
+            { m: [[1,1],[1,0]],                     c: 'var(--c5)' },
+            { m: [[1,1],[0,1]],                     c: 'var(--c5)' },
+            { m: [[1,1,1],[0,1,0]],                 c: 'var(--c6)' },
+            { m: [[0,1,0],[1,1,1]],                 c: 'var(--c6)' },
+            { m: [[1,1,1],[1,0,0]],                 c: 'var(--c2)' },
+            { m: [[1,1,1],[0,0,1]],                 c: 'var(--c2)' },
+            { m: [[1,0],[1,0],[1,1]],               c: 'var(--c3)' },
+            { m: [[0,1],[0,1],[1,1]],               c: 'var(--c3)' },
+            { m: [[1,1,1],[1,1,1],[1,1,1]],         c: 'var(--c4)' },
+        ];
+
+        // Bound event handlers so we can remove them on destroy
+        this._onMove = e => this.onDragMove(e);
+        this._onUp   = e => this.onDragEnd(e);
+        document.addEventListener('mousemove', this._onMove);
+        document.addEventListener('touchmove', this._onMove, { passive: false });
+        document.addEventListener('mouseup',   this._onUp);
+        document.addEventListener('touchend',  this._onUp);
+
+        this.initGrid();
+    }
+
+    destroy() {
+        document.removeEventListener('mousemove', this._onMove);
+        document.removeEventListener('touchmove', this._onMove);
+        document.removeEventListener('mouseup',   this._onUp);
+        document.removeEventListener('touchend',  this._onUp);
+        document.querySelectorAll('.ghost, .draggable-shape').forEach(el => el.remove());
+    }
+
+    // ── INIT ──────────────────────────────────────────────────────────────────
+    initGrid() {
+        this.grid = Array(this.gridSize).fill(null).map(() => Array(this.gridSize).fill(null));
+        this.gridEl.innerHTML = '';
+        for (let r = 0; r < this.gridSize; r++) {
+            for (let c = 0; c < this.gridSize; c++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                this.gridEl.appendChild(cell);
+            }
+        }
+        this.updateScoreUI();
+        this.spawnShapes();
+    }
+
+    restartGame() {
+        this.modalEl.style.display = 'none';
+        this.score = 0;
+        this.grid  = Array(this.gridSize).fill(null).map(() => Array(this.gridSize).fill(null));
+        Array.from(this.gridEl.children).forEach(c => { c.style.background = ''; c.style.boxShadow = ''; c.className = 'cell'; });
+        this.updateScoreUI();
+        this.spawnShapes();
+    }
+
+    // ── PER-USER BEST SCORE SAVE ──────────────────────────────────────────────
+    saveUserBest() {
+        const accounts = getAccounts();
+        if (accounts[this.username]) {
+            accounts[this.username].bestScore = this.bestScore;
+            saveAccounts(accounts);
+        }
+    }
+
+    // ── SHAPES ────────────────────────────────────────────────────────────────
+    spawnShapes() {
+        this.shapes = [];
+        this.shapesEl.innerHTML = '';
+        for (let i = 0; i < 3; i++) {
+            const def  = this.shapeDefs[Math.floor(Math.random() * this.shapeDefs.length)];
+            const slot = document.createElement('div');
+            slot.className = 'shape-preview';
+
+            const blockPx = 14, gapPx = 3, slotSize = 80;
+            const totalW  = def.m[0].length * blockPx + (def.m[0].length - 1) * gapPx;
+            const totalH  = def.m.length    * blockPx + (def.m.length    - 1) * gapPx;
+            const offX    = (slotSize - totalW) / 2;
+            const offY    = (slotSize - totalH) / 2;
+
+            def.m.forEach((row, r) => row.forEach((v, c) => {
+                if (!v) return;
+                const b = document.createElement('div');
+                b.className = 'preview-block';
+                b.style.backgroundColor = def.c;
+                b.style.width  = blockPx + 'px';
+                b.style.height = blockPx + 'px';
+                b.style.left   = (offX + c * (blockPx + gapPx)) + 'px';
+                b.style.top    = (offY + r * (blockPx + gapPx)) + 'px';
+                b.style.boxShadow = `0 0 6px ${this.glowFor(def.c)}`;
+                slot.appendChild(b);
+            }));
+
+            slot.addEventListener('mousedown',  e => this.startDrag(e, def, i));
+            slot.addEventListener('touchstart', e => this.startDrag(e, def, i), { passive: false });
+            this.shapesEl.appendChild(slot);
+            this.shapes.push({ def, used: false, el: slot });
+        }
+        this.checkGameOver();
+    }
+
+    glowFor(cssVar) {
+        const map = {
+            'var(--c1)': 'rgba(0,255,204,0.6)',   'var(--c2)': 'rgba(255,51,102,0.6)',
+            'var(--c3)': 'rgba(255,204,0,0.6)',   'var(--c4)': 'rgba(58,134,255,0.6)',
+            'var(--c5)': 'rgba(170,68,255,0.6)',  'var(--c6)': 'rgba(255,119,0,0.6)',
+        };
+        return map[cssVar] || 'rgba(255,255,255,0.4)';
+    }
+
+    resolveColor(cssVar) {
+        const name = cssVar.replace('var(', '').replace(')', '').trim();
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    hexAlpha(cssVar, a) {
+        const hex = this.resolveColor(cssVar);
+        if (hex.startsWith('#')) {
+            const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+            return `rgba(${r},${g},${b},${a})`;
+        }
+        return hex.replace(')', `, ${a})`).replace('rgb(', 'rgba(');
+    }
+
+    // ── DRAG ──────────────────────────────────────────────────────────────────
+    startDrag(e, def, index) {
+        if (this.shapes[index].used) return;
+        e.preventDefault();
+        const touch    = e.touches ? e.touches[0] : e;
+        const cellSize = this.gridEl.children[0].getBoundingClientRect().width;
+
+        const dragEl = document.createElement('div');
+        dragEl.className = 'draggable-shape';
+        const shapeW = def.m[0].length * cellSize + (def.m[0].length - 1) * this.gridGap;
+        const shapeH = def.m.length    * cellSize + (def.m.length    - 1) * this.gridGap;
+        dragEl.style.width  = shapeW + 'px';
+        dragEl.style.height = shapeH + 'px';
+
+        def.m.forEach((row, r) => row.forEach((v, c) => {
+            if (!v) return;
+            const b = document.createElement('div');
+            b.className = 'draggable-block';
+            b.style.backgroundColor = def.c;
+            b.style.width  = cellSize + 'px';
+            b.style.height = cellSize + 'px';
+            b.style.left   = (c * (cellSize + this.gridGap)) + 'px';
+            b.style.top    = (r * (cellSize + this.gridGap)) + 'px';
+            b.style.boxShadow = `0 0 10px ${this.glowFor(def.c)}, inset 0 1px 0 rgba(255,255,255,0.2)`;
+            dragEl.appendChild(b);
+        }));
+
+        document.body.appendChild(dragEl);
+        dragEl.style.left = (touch.clientX - shapeW / 2) + 'px';
+        dragEl.style.top  = (touch.clientY - shapeH / 2) + 'px';
+
+        this.draggedShape = { el: dragEl, def, index, matrix: def.m, color: def.c, width: shapeW, height: shapeH, canPlace: false, targetRow: -1, targetCol: -1 };
+        this.shapes[index].el.style.opacity   = '0.2';
+        this.shapes[index].el.style.transform = 'scale(0.92)';
+    }
+
+    onDragMove(e) {
+        if (!this.draggedShape) return;
+        e.preventDefault();
+        const touch = e.touches ? e.touches[0] : e;
+        this.draggedShape.el.style.left = (touch.clientX - this.draggedShape.width  / 2) + 'px';
+        this.draggedShape.el.style.top  = (touch.clientY - this.draggedShape.height / 2) + 'px';
+        this.checkGridHover(touch.clientX, touch.clientY);
+    }
+
+    checkGridHover(x, y) {
+        document.querySelectorAll('.ghost').forEach(g => g.remove());
+        const gridRect = this.gridEl.getBoundingClientRect();
+        const cellSize = this.gridEl.children[0].getBoundingClientRect().width;
+        const shapeLeft = x - this.draggedShape.width  / 2;
+        const shapeTop  = y - this.draggedShape.height / 2;
+        const col = Math.round((shapeLeft - gridRect.left - 6) / (cellSize + this.gridGap));
+        const row = Math.round((shapeTop  - gridRect.top  - 6) / (cellSize + this.gridGap));
+        const valid = this.isValidPlacement(row, col, this.draggedShape.matrix);
+        this.draggedShape.canPlace = valid;
+        this.draggedShape.targetRow = row;
+        this.draggedShape.targetCol = col;
+
+        this.draggedShape.matrix.forEach((r, dr) => r.forEach((v, dc) => {
+            if (!v) return;
+            const tr = row + dr, tc = col + dc;
+            if (tr < 0 || tr >= this.gridSize || tc < 0 || tc >= this.gridSize) return;
+            const targetCell = this.gridEl.children[tr * this.gridSize + tc];
+            if (!targetCell) return;
+            const cr = targetCell.getBoundingClientRect();
+            const ghost = document.createElement('div');
+            ghost.className = valid ? 'ghost valid' : 'ghost invalid';
+            if (valid) {
+                ghost.style.background  = this.hexAlpha(this.draggedShape.color, 0.42);
+                ghost.style.boxShadow   = `0 0 10px ${this.glowFor(this.draggedShape.color)}, inset 0 1px 0 rgba(255,255,255,0.18)`;
+                ghost.style.borderColor = this.resolveColor(this.draggedShape.color);
+            }
+            ghost.style.width  = cr.width  + 'px';
+            ghost.style.height = cr.height + 'px';
+            ghost.style.left   = cr.left   + 'px';
+            ghost.style.top    = cr.top    + 'px';
+            document.body.appendChild(ghost);
+        }));
+    }
+
+    isValidPlacement(startRow, startCol, matrix) {
+        for (let r = 0; r < matrix.length; r++) for (let c = 0; c < matrix[0].length; c++) {
+            if (!matrix[r][c]) continue;
+            const gr = startRow + r, gc = startCol + c;
+            if (gr < 0 || gr >= this.gridSize || gc < 0 || gc >= this.gridSize || this.grid[gr][gc] !== null) return false;
+        }
+        return true;
+    }
+
+    onDragEnd() {
+        if (!this.draggedShape) return;
+        document.querySelectorAll('.ghost').forEach(g => g.remove());
+        if (this.draggedShape.canPlace) {
+            this.placeShape();
+        } else {
+            const slot = this.shapes[this.draggedShape.index].el;
+            slot.style.opacity = '1'; slot.style.transform = '';
+            this.draggedShape.el.remove();
+        }
+        this.draggedShape = null;
+    }
+
+    // ── PLACE ─────────────────────────────────────────────────────────────────
+    placeShape() {
+        const { targetRow, targetCol, matrix, color, index } = this.draggedShape;
+        let placed = 0;
+        matrix.forEach((r, dr) => r.forEach((v, dc) => {
+            if (!v) return;
+            const gr = targetRow + dr, gc = targetCol + dc;
+            this.grid[gr][gc] = color; placed++;
+            const cell = this.gridEl.children[gr * this.gridSize + gc];
+            cell.style.background = color;
+            cell.style.boxShadow  = `0 0 9px ${this.glowFor(color)}, inset 0 1px 0 rgba(255,255,255,0.18)`;
+            cell.classList.add('filled');
+        }));
+
+        this.score += placed;
+        this.shapes[index].used = true;
+        this.shapes[index].el.remove();
+        this.draggedShape.el.remove();
+        this.checkLines();
+        if (this.shapes.every(s => s.used)) {
+            setTimeout(() => this.spawnShapes(), 320);
+        } else {
+            this.checkGameOver();
+        }
+        this.updateScoreUI();
+    }
+
+    // ── LINES ─────────────────────────────────────────────────────────────────
+    checkLines() {
+        const rowsToClear = [], colsToClear = [];
+        for (let r = 0; r < this.gridSize; r++) if (this.grid[r].every(v => v !== null)) rowsToClear.push(r);
+        for (let c = 0; c < this.gridSize; c++) if (this.grid.every(row => row[c] !== null)) colsToClear.push(c);
+        const total = rowsToClear.length + colsToClear.length;
+        if (!total) return;
+
+        const cells = new Set();
+        rowsToClear.forEach(r => { for (let c = 0; c < this.gridSize; c++) cells.add(`${r},${c}`); });
+        colsToClear.forEach(c => { for (let r = 0; r < this.gridSize; r++) cells.add(`${r},${c}`); });
+
+        cells.forEach(key => {
+            const [r, c] = key.split(',').map(Number);
+            this.grid[r][c] = null;
+            this.gridEl.children[r * this.gridSize + c].classList.add('clearing');
+        });
+
+        this.score += total * 10 + (total > 1 ? total * 5 : 0);
+        if (total > 1) this.showToast(`${total}× COMBO!`);
+
+        setTimeout(() => {
+            cells.forEach(key => {
+                const [r, c] = key.split(',').map(Number);
+                const el = this.gridEl.children[r * this.gridSize + c];
+                el.style.background = ''; el.style.boxShadow = ''; el.className = 'cell';
+            });
+        }, 320);
+    }
+
+    // ── GAME OVER ─────────────────────────────────────────────────────────────
+    checkGameOver() {
+        const avail = this.shapes.filter(s => !s.used);
+        if (!avail.length) return;
+        const canMove = avail.some(s => this.grid.some((_, r) => this.grid[r].some((__, c) => this.isValidPlacement(r, c, s.def.m))));
+        if (!canMove) setTimeout(() => this.triggerGameOver(), 380);
+    }
+
+    triggerGameOver() {
+        this.finalEl.innerText = this.score;
+        const isNew = this.score > this.bestScore;
+        if (isNew) {
+            this.bestScore = this.score;
+            this.saveUserBest();
+            this.recordMsg.style.display = 'block';
+        } else {
+            this.recordMsg.style.display = 'none';
+        }
+        this.updateScoreUI();
+        this.modalEl.style.display = 'flex';
+    }
+
+    // ── SCORE UI ──────────────────────────────────────────────────────────────
+    updateScoreUI() {
+        this.scoreEl.innerText = this.score;
+        if (this.score > this.bestScore) {
+            this.bestScore = this.score;
+            this.saveUserBest();
+        }
+        this.bestEl.innerText = this.bestScore;
+    }
+
+    showToast(msg) {
+        this.toastEl.innerText     = msg;
+        this.toastEl.style.opacity = '1';
+        this.toastEl.style.top     = '14%';
+        clearTimeout(this._toastT);
+        this._toastT = setTimeout(() => {
+            this.toastEl.style.opacity = '0';
+            this.toastEl.style.top     = '18%';
+        }, 1000);
+    }
+}
+</script>
+</body>
+</html>
